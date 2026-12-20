@@ -14,16 +14,6 @@ updates:
         applies-to: security-updates
         patterns: ["*"]
 
-  # Build tools used by CI and the release workflows (hash-locked).
-  - package-ecosystem: "pip"
-    directory: "/.github/requirements"
-    schedule:
-      interval: "weekly"
-    # Security updates only, like the uv entry above.
-    open-pull-requests-limit: 0
-    commit-message:
-      prefix: "build"
-
   # Actions are pinned to commit SHAs, so nothing moves them forward unless
   # something proposes the bump. One grouped PR a month, and only to releases
   # that have been out for a week.

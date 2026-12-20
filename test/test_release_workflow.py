@@ -75,36 +75,73 @@ def test_workflows_pin_actions_to_full_commit_shas() -> None:
         ), f"{path.name} contains mutable action references: {action_refs}"
 
 
+def _without_comments(text: str) -> str:
+    lines = (re.sub(r"(^|\s)#.*$", "", line).rstrip() for line in text.splitlines())
+    return "\n".join(line for line in lines if line.strip()) + "\n"
+
+
 def test_workflows_grant_no_default_token_permissions() -> None:
     for path in WORKFLOWS:
-        workflow = path.read_text(encoding="utf-8")
+        workflow = _without_comments(path.read_text(encoding="utf-8"))
         match = re.search(r"(?m)^permissions:(.*)\n((?:  .+\n)*)", workflow)
 
         assert match is not None, f"{path.name} has no top-level permissions"
-        granted = match.group(1).strip() + match.group(2).strip()
-        assert granted in ("{}", "contents: read"), (
-            f"{path.name} grants {granted!r} to every job; grant write access "
+        granted = [match.group(1).strip(), *match.group(2).split("\n")]
+        granted = [grant.strip() for grant in granted if grant.strip()]
+        assert all(
+            grant == "{}" or re.fullmatch(r"[a-z-]+: (read|none)", grant)
+            for grant in granted
+        ), (
+            f"{path.name} grants {granted} to every job; grant write access "
             "on the one job that needs it"
         )
+
+
+def _script_lines(workflow: str) -> list[tuple[int, str]]:
+    """Return the numbered lines of a workflow that are shell script text."""
+    found = []
+    block_indent: int | None = None
+    for number, line in enumerate(workflow.splitlines(), start=1):
+        indent = len(line) - len(line.lstrip())
+        if block_indent is not None and line.strip() and indent <= block_indent:
+            block_indent = None
+        run = re.match(r"(\s*(?:- )?)run:(.*)", line)
+        if block_indent is None and run is not None:
+            # A block scalar ends at the first line indented no deeper than
+            # the "run" key itself, which sits after any "- " list marker.
+            if re.fullmatch(r"[|>][+-]?\d?[+-]?", run.group(2).strip()):
+                block_indent = len(run.group(1))
+            found.append((number, line))
+        elif block_indent is not None:
+            found.append((number, line))
+    return found
+
+
+def test_script_lines_cover_run_blocks_only() -> None:
+    workflow = """
+      - run: |+
+          echo one
+        env:
+          A: ${{ github.ref }}
+      - name: x
+        run: echo two
+        working-directory: here
+"""
+    assert [line.strip() for _, line in _script_lines(workflow)] == [
+        "- run: |+",
+        "echo one",
+        "run: echo two",
+    ]
 
 
 def test_run_steps_do_not_interpolate_expressions() -> None:
     """A ${{ }} inside a script is pasted in as code; pass values through env."""
     for path in WORKFLOWS:
-        lines = path.read_text(encoding="utf-8").splitlines()
-        block_indent: int | None = None
-        for number, line in enumerate(lines, start=1):
-            indent = len(line) - len(line.lstrip())
-            if block_indent is not None and line.strip() and indent <= block_indent:
-                block_indent = None
-            run = re.match(r"\s*(?:- )?run:(.*)", line)
-            if run is not None:
-                if run.group(1).strip() in ("|", ">", "|-", ">-"):
-                    block_indent = indent
-                in_script = True
-            else:
-                in_script = block_indent is not None
-            assert not (in_script and "${{" in line), (
+        scripts = _script_lines(path.read_text(encoding="utf-8"))
+
+        assert scripts
+        for number, line in scripts:
+            assert "${{" not in line, (
                 f"{path.name}:{number} interpolates an expression into a script"
             )
 
@@ -132,10 +169,20 @@ def test_dists_are_built_without_publish_credentials() -> None:
         assert not re.search(r"(?m)^\s*(?:- )?run:", publish)
 
 
+def test_release_assets_job_only_handles_built_files() -> None:
+    """It holds a write token, so it must not check out or run repo code."""
+    workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    job = _jobs(workflow)["release-assets"]
+
+    assert "id-token" not in job
+    assert "actions/checkout" not in job
+    assert "actions/download-artifact" in job
+    runs = re.findall(r"(?m)^\s*(?:- )?run:\s*(.*)$", job)
+    assert runs == ['gh release upload "$TAG" dist/* --clobber']
+
+
 def test_release_tools_lock_is_hash_pinned() -> None:
-    lock = (ROOT / ".github/requirements/release-tools.txt").read_text(
-        encoding="utf-8"
-    )
+    lock = (ROOT / ".github/requirements/release-tools.txt").read_text(encoding="utf-8")
     pins = re.findall(r"(?m)^([A-Za-z0-9_.-]+)==\S+((?:.*\\\n)+.*)", lock)
     names = {name.lower() for name, _ in pins}
 
@@ -143,9 +190,7 @@ def test_release_tools_lock_is_hash_pinned() -> None:
     assert all("--hash=sha256:" in rest for _, rest in pins)
     # Every requirement line is an exact pin: nothing floats.
     requirement_lines = [
-        line
-        for line in lock.splitlines()
-        if line and not line.startswith((" ", "#"))
+        line for line in lock.splitlines() if line and not line.startswith((" ", "#"))
     ]
     assert len(requirement_lines) == len(pins)
 

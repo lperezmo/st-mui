@@ -7,8 +7,9 @@ on:
 # Every job asks for exactly what it needs; nothing is granted by default.
 permissions: {}
 
-# One release at a time. Runs queue rather than cancel, so a release that has
-# already tagged is never cut off before it publishes.
+# One release at a time. A run in progress is never cancelled, so a release
+# that has already tagged always gets to publish. Only the newest waiting run
+# is kept; that is enough, because it sees every commit the dropped ones did.
 concurrency:
   group: release
   cancel-in-progress: false
