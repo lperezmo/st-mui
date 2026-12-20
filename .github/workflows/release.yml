@@ -72,7 +72,7 @@ jobs:
         with: { python-version: '3.13' }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: '0.13.15'
+          version: '0.13.12'
           enable-cache: false
       - name: Verify release lock and dependency security floor
         run: |
