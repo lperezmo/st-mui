@@ -15,13 +15,13 @@
   "dependencies": {
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.0",
-    "@mui/material": "^7.1.0",
-    "@mui/x-data-grid": "^8.29.2",
-    "@mui/x-date-pickers": "^8.3.0",
-    "@mui/x-tree-view": "^8.27.2",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^7.3.11",
+    "@mui/x-data-grid": "^8.29.6",
+    "@mui/x-date-pickers": "^8.29.6",
+    "@mui/x-tree-view": "^8.29.3",
     "@streamlit/component-v2-lib": "^0.2.0",
-    "dayjs": "^1.11.13",
+    "dayjs": "^1.11.23",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
@@ -30,10 +30,10 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/bun": "1.5.0",
-    "@types/react": "^18.3.20",
-    "@types/react-dom": "^18.3.6",
-    "@vitejs/plugin-react": "^6.0.3",
-    "typescript": "^5.8.3",
-    "vite": "^8.3.7"
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2"
   }
 }

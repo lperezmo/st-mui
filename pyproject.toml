@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=70,<77", "wheel"]
+requires = ["setuptools>=84.1", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,8 @@ version = "0.6.0"
 description = "Material UI and MUI X components for Streamlit, built with Components v2."
 readme = "README.md"
 requires-python = ">=3.11"
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Luis Perez", email = "lperezmo@users.noreply.github.com" }]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -52,6 +53,11 @@ include-package-data = true
 "st_mui.data_grid" = ["frontend/build/**/*"]
 
 [tool.semantic_release]
+# semantic-release 10 turns 0.x versions off by default, which would make the
+# next release 1.0.0. Stay on 0.x until 1.0 is a deliberate choice.
+allow_zero_version = true
+# A breaking-change marker bumps the minor version while on 0.x, never to 1.0.
+major_on_zero = false
 version_toml = [
     "pyproject.toml:project.version",
     "st_mui/pyproject.toml:project.version",
@@ -59,10 +65,29 @@ version_toml = [
 # semantic-release updates the version files before running this command.
 # Refresh and stage uv.lock so the release commit and tag stay reproducible.
 # Chain the commands so a lock failure aborts the release before commit/tag.
-# PSR v9 only injects NEW_VERSION, so use the project name explicitly.
-build_command = 'python -m pip install "uv==0.11.32" && uv lock --upgrade-package "st-mui" && git add uv.lock'
+# Use the project name explicitly so the command does not depend on which
+# variables semantic-release injects.
+build_command = 'python -m pip install "uv==0.13.12" && uv lock --upgrade-package "st-mui" && git add uv.lock'
 tag_format = "v{version}"
 commit_message = "chore(release): v{version}"
+
+[tool.semantic_release.changelog]
+# Rebuild CHANGELOG.md from the commit history on every release. The
+# semantic-release 10 default ("update") only edits a changelog that carries
+# its insertion marker, and would silently stop updating this one. Entries
+# are commit subjects only; 10 no longer prints commit bodies.
+mode = "init"
+
+[tool.semantic_release.changelog.default_templates]
+# Keep the first release's section as it is today; 10 would replace it with
+# an "Initial Release" stub.
+mask_initial_release = false
+
+[tool.semantic_release.commit_parser_options]
+# PRs are squash-merged with every commit subject listed in the body. Only the
+# PR title decides the version bump, as it did before semantic-release 10
+# started reading those body lines as separate commits.
+parse_squash_commits = false
 
 [tool.ruff]
 extend-exclude = ["references/"]
