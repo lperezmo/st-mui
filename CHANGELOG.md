@@ -1,6 +1,236 @@
 # CHANGELOG
 
 
+## v0.6.0 (2026-12-20)
+
+### Build System
+
+- Bump pinned bun to 1.4.4 ([#34](https://github.com/lperezmo/st-mui/pull/34),
+  [`0feb3b6`](https://github.com/lperezmo/st-mui/commit/0feb3b6201a2c39eef9c5d14a460908176f5fa26))
+
+Moves the pinned Bun release and @types/bun from 1.4.x to 1.4.4, which carries security fixes. bun
+  fmt is stable since 1.4.4, but bun lint is not, so the format-and-lint job stays on canary; its
+  comment now says so.
+
+Co-authored-by: Claude <noreply@anthropic.com>
+
+- Require Python 3.11 so the lock can take Pillow 13
+  ([`e6e8930`](https://github.com/lperezmo/st-mui/commit/e6e893085d08b41014b1b34da4798c8bca12f495))
+
+Pillow 13.0.0, which fixes the 24 advisories against 12.3.0, needs Python 3.11, and Python 3.10
+  reaches end of life this month. Raise requires-python, the classifiers, CI and docs to 3.11 and
+  refresh uv.lock (Pillow 13.0.0 via Streamlit 1.66.1).
+
+Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>
+
+- **frontend**: Bump bun to 1.5.0 and drop canary
+  ([#36](https://github.com/lperezmo/st-mui/pull/36),
+  [`09da470`](https://github.com/lperezmo/st-mui/commit/09da470417a04f6f25fdcb15c21c6f35dab28685))
+
+Co-authored-by: Claude <noreply@anthropic.com>
+
+- **frontend**: Bump vite to 8.3.7 and ws to 8.23.0
+  ([#35](https://github.com/lperezmo/st-mui/pull/35),
+  [`5c6b8e5`](https://github.com/lperezmo/st-mui/commit/5c6b8e58bcdf531e94750c96367ebeb86a29e2c6))
+
+vite 8.3.7 fixes the critical Dependabot advisory on vite 8.3.5. ws 8.23.0 (via happy-dom, tests
+  only) fixes GHSA-37g9-w4hg-h9qr.
+
+Co-authored-by: Claude <noreply@anthropic.com>
+
+- **frontend**: Move frontend tooling from npm to bun
+  ([`e0ae901`](https://github.com/lperezmo/st-mui/commit/e0ae90127541db83040eab56fbd64ada7344bc89))
+
+Install with bun (bun.lock migrated from package-lock.json, so every resolved version is unchanged),
+  run build.mjs under bun, replace vitest with bun test and Prettier with bun fmt/lint, and switch
+  all three workflows from setup-node to setup-bun. The Python packaging steps are unchanged.
+
+Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>
+
+### Chores
+
+- **deps**: Bump the npm_and_yarn group across 1 directory with 2 updates
+  ([`f1c02e4`](https://github.com/lperezmo/st-mui/commit/f1c02e49834b11e654005dd41338e99105c539da))
+
+Bumps the npm_and_yarn group with 2 updates in the /st_mui/frontend directory:
+  [brace-expansion](https://github.com/juliangruber/brace-expansion) and
+  [source-map-js](https://github.com/7rulnik/source-map-js).
+
+Updates `brace-expansion` from 5.0.9 to 5.0.12 - [Release
+  notes](https://github.com/juliangruber/brace-expansion/releases) -
+  [Commits](https://github.com/juliangruber/brace-expansion/compare/v5.0.9...v5.0.12)
+
+Updates `source-map-js` from 1.2.1 to 1.2.2 - [Release
+  notes](https://github.com/7rulnik/source-map-js/releases) -
+  [Changelog](https://github.com/7rulnik/source-map-js/blob/main/CHANGELOG.md) -
+  [Commits](https://github.com/7rulnik/source-map-js/compare/v1.2.1...v1.2.2)
+
+--- updated-dependencies: - dependency-name: brace-expansion dependency-version: 5.0.12
+
+dependency-type: indirect
+
+dependency-group: npm_and_yarn
+
+- dependency-name: source-map-js dependency-version: 1.2.2
+
+dependency-group: npm_and_yarn ...
+
+Signed-off-by: dependabot[bot] <support@github.com>
+
+- **deps**: Bump tornado, gitpython and urllib3 for security alerts; group Dependabot security
+  updates
+  ([`e91e0e7`](https://github.com/lperezmo/st-mui/commit/e91e0e7b86ff53b04ab484e4bbaf75f253b047e7))
+
+- **deps**: Clear lockfile security advisories
+  ([`04c9255`](https://github.com/lperezmo/st-mui/commit/04c9255930a348c0686fa7221242d1ec508ead9a))
+
+Bumps vite (and vitest where used) and certifi/tornado in uv.lock to their fixed releases. Pillow
+  stays at 12.3.0 because 13.0 needs Python 3.11.
+
+Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>
+
+- **frontend**: Declare @testing-library/dom explicitly
+  ([`32a5d29`](https://github.com/lperezmo/st-mui/commit/32a5d2955a1677f233f9ee34308e28e87630ca30))
+
+@testing-library/react 16 lists @testing-library/dom as a required, non-optional peer. It was
+  resolving only because npm auto-installs peers, so a lock regenerated with --legacy-peer-deps, or
+  an install under pnpm or yarn, would leave it missing and the tree view tests would fail at module
+  resolution rather than on an assertion.
+
+- **frontend**: Enforce type imports and unused-code checks
+  ([`cf1e161`](https://github.com/lperezmo/st-mui/commit/cf1e1615aa14f45ef57212c728d54d5ac2ea93f3))
+
+- **frontend**: Format with prettier and gate it in CI
+  ([`78ab717`](https://github.com/lperezmo/st-mui/commit/78ab717faccc78c6f89a95909232249274e72638))
+
+Applies npm run format across src, test and build.mjs, then adds format:check to the frontend CI job
+  so the tree cannot drift again. Sixteen files were reformatted, mostly method-chain wrapping and
+  lines over the 80 column width.
+
+All ten production bundles are byte-identical before and after, so the change is cosmetic.
+
+- **frontend**: Pin prettier config and add a format:check script
+  ([`8f3a5f6`](https://github.com/lperezmo/st-mui/commit/8f3a5f62f33fcddc6b5e8194d95ee2e1e1240a0f))
+
+Prettier was running on bare defaults. Pinning the options the repo actually relies on keeps the new
+  CI gate stable across prettier 3.x minors, which have changed defaults before.
+
+endOfLine is "auto" on purpose: git stores LF and there is no .gitattributes, but core.autocrlf
+  checks files out as CRLF on Windows. A fixed "lf" would pass in CI and fail on every local run.
+
+- **frontend**: Swap tree view tests to testing-library and dedupe ids
+  ([`e9bec60`](https://github.com/lperezmo/st-mui/commit/e9bec60c7397455438c60d054c3ce1dc973a9966))
+
+Replaces react-test-renderer (dropped in React 19) with @testing-library/react on a per-file jsdom
+  environment, so the mounted tree view tests survive a React 19 bump. The other ten test files stay
+  in the default node environment.
+
+filterValidTreeIds now keeps only the first occurrence of each known id. The Python side already
+  rejects duplicate ids in default_selected and default_expanded, so the frontend no longer forwards
+  duplicates that arrive from MUI callbacks into component state.
+
+### Continuous Integration
+
+- Harden the release pipeline and build tooling ([#37](https://github.com/lperezmo/st-mui/pull/37),
+  [`92182a1`](https://github.com/lperezmo/st-mui/commit/92182a1f42a72d5ff6f0bff805d18d634219330d))
+
+* ci: harden the release pipeline and build tooling
+
+Build the dists in a job that holds a read-only token and no OIDC access, then publish and attach
+  release assets from jobs that only handle the finished files. Before this, bun install, the Vite
+  build and pip-installed build tools all ran in a job that could mint a PyPI upload token and write
+  to the repository.
+
+- release.yml: split build / release-assets / publish, drop default token permissions, queue
+  concurrent releases, pass the tag and version through env and validate the version before it
+  reaches sed - install build, twine, setuptools and wheel from a hash-locked file and build with
+  --no-isolation so the backend is those exact copies - tests.yml: do not persist checkout
+  credentials, pin uv in the smoke matrix, use the same locked build path as releases - bunfig: 7
+  day minimum release age when the lockfile is re-resolved - dependabot: grouped monthly bumps for
+  SHA-pinned actions, security updates for the build tools - add SECURITY.md - tests: guard the
+  above across every workflow
+
+* ci: address review of the release hardening
+
+- correct the concurrency comment: only the newest waiting run is kept - drop the Dependabot pip
+  entry; security updates do not need it and it could not be shown to regenerate a uv-compiled lock
+  correctly - note that the build-tool lock is resolved for Python 3.13 - tests: scope the
+  expression check to script text only, accept any block scalar header, tolerate comments in
+  permissions, cover release-assets
+
+- Let the lock guard pass packages Streamlit no longer installs
+  ([`ebd5d1c`](https://github.com/lperezmo/st-mui/commit/ebd5d1c0e8d086ff220c814748e2f18468e74d1d))
+
+Streamlit 1.66 dropped tornado and GitPython, so the lock no longer contains them and the floor
+  check failed on 'missing from uv.lock'. A package that is not installed cannot carry its
+  advisories; floors still apply whenever one comes back.
+
+Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>
+
+- Publish PyPI attestations ([#39](https://github.com/lperezmo/st-mui/pull/39),
+  [`01c20aa`](https://github.com/lperezmo/st-mui/commit/01c20aa83b9831ce7f60de982e7a2b303001ed97))
+
+* ci: publish PyPI attestations
+
+Sign the wheel and sdist at upload so PyPI shows which repository, workflow and commit produced each
+  file. Attestations were switched off in 0.2.4; both publish paths already use trusted publishing
+  with id-token access, which is all the signing step needs.
+
+* ci: address review of the attestations change
+
+- say what is true about the signing token: same permission, separate token - test: also fail if the
+  upload is pointed away from pypi.org, which makes the action drop attestations with only a warning
+
+* ci: bump the PyPI publish action to v1.14.3
+
+v1.14.3 drops a revoked root CA from the trust store the action uses for trusted publishing and for
+  Sigstore signing (GHSA-5xjx-3w67-w9x9). Signing is the path this branch turns on, so take the fix
+  with it.
+
+- Redeploy the demo app after a release, once PyPI can serve it
+  ([`175e34b`](https://github.com/lperezmo/st-mui/commit/175e34b60f0968568c84ebef538aa6155a8a1f36))
+
+st-mui had no bump-demo job, so nothing pushed to master after a release and Streamlit Cloud kept
+  serving whatever the demo installed at its last deploy. The floor in examples/requirements.txt had
+  been left at 0.3.3 while the package reached 0.5.9.
+
+Adds the job, with the PyPI race guarded from the start rather than added later as it was in
+  streamlit-aggrid-v2 and st-rsuite. It needs publish, not just release, and polls for an
+  installable wheel before rewriting the floor, because pip cannot satisfy a floor above the newest
+  published version any more than it can an exact pin.
+
+Also bumps the floor to the current 0.5.9 so the demo redeploys now instead of waiting for the next
+  release, and skips the commit when the floor is already current, which would otherwise fail the
+  job.
+
+- Submit bun.lock to the dependency graph
+  ([`69486c6`](https://github.com/lperezmo/st-mui/commit/69486c6c1947f94277f65cd43a015a9c232c769e))
+
+GitHub's dependency graph does not read bun.lock, so after the move to bun Dependabot alerts would
+  only cover the ranges in package.json. A small script turns bun.lock into a dependency submission
+  snapshot and a workflow posts it on every push to master that changes the lockfile.
+
+Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>
+
+### Features
+
+- **rating**: Add show_value to write the rating beside the stars
+  ([#41](https://github.com/lperezmo/st-mui/pull/41),
+  [`0e062fd`](https://github.com/lperezmo/st-mui/commit/0e062fd843ea4312ce32b4b0a2e706dad87b6072))
+
+rating(..., show_value=True) shows the current value as text, for example "3.5 / 5", and previews
+  the value under the pointer while hovering. Off by default.
+
+### Testing
+
+- **frontend**: Cover tree view render pass-through and label fallback
+  ([`ab8cc33`](https://github.com/lperezmo/st-mui/commit/ab8cc336d4e83205004f4b2353a835353dd526fc))
+
+Mutation testing found six surviving mutants in the render path: the label Typography, the
+  aria-label fallback, the blank-label guard, and the items, multiSelect and checkboxSelection
+  pass-throughs were all unasserted. Adds four cases that kill them.
+
+
 ## v0.5.9 (2026-09-12)
 
 ### Bug Fixes
