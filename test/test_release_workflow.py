@@ -169,6 +169,24 @@ def test_dists_are_built_without_publish_credentials() -> None:
         assert not re.search(r"(?m)^\s*(?:- )?run:", publish)
 
 
+def test_pypi_uploads_are_attested() -> None:
+    """Each publish step signs its files so PyPI can show their provenance."""
+    for workflow_name in RELEASE_WORKFLOWS:
+        publish = _jobs(
+            (ROOT / ".github/workflows" / workflow_name).read_text(encoding="utf-8")
+        )["publish"]
+        step = publish.split("pypa/gh-action-pypi-publish@", 1)[1]
+
+        assert re.search(r"(?m)^\s+attestations: true\s*$", step), workflow_name
+        assert "attestations: false" not in publish
+        # Signing needs the same id-token permission as trusted publishing.
+        assert "id-token: write" in publish
+        # The action quietly turns attestations off when a password is set
+        # or the upload goes anywhere other than pypi.org.
+        assert "password:" not in publish
+        assert "repository-url:" not in publish
+
+
 def test_release_assets_job_only_handles_built_files() -> None:
     """It holds a write token, so it must not check out or run repo code."""
     workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")

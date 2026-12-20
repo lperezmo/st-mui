@@ -119,7 +119,9 @@ jobs:
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
-      # PyPI trusted publishing exchanges this OIDC token for an upload token.
+      # PyPI trusted publishing exchanges this OIDC token for an upload token,
+      # and the same permission lets the action mint the token that signs the
+      # attestations.
       id-token: write
     steps:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
@@ -128,11 +130,11 @@ jobs:
           path: dist/
 
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist/
           verbose: true
-          attestations: false
+          attestations: true
 
   # Streamlit Cloud redeploys the demo app on a push to master, so without a
   # commit here the app keeps serving whatever it installed at its last deploy.
