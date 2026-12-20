@@ -55,6 +55,7 @@ describe("rating state helpers", () => {
     expect(ratingLabelText(1, 5)).toBe("1 of 5 stars");
     expect(ratingLabelText(2.5, 5)).toBe("2.5 of 5 stars");
     expect(ratingLabelText(1, 1)).toBe("1 of 1 star");
+    expect(ratingLabelText(10 / 3, 5)).toBe("3.33 of 5 stars");
   });
 
   it("formats the value shown beside the stars", () => {

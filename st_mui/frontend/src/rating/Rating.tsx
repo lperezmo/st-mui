@@ -50,19 +50,23 @@ export function ratingLabelText(
   maxValue: number,
 ): string {
   if (ratingValue === null) return "No rating";
-  return `${ratingValue} of ${maxValue} ${maxValue === 1 ? "star" : "stars"}`;
+  return `${roundedRating(ratingValue)} of ${maxValue} ${maxValue === 1 ? "star" : "stars"}`;
 }
 
 /**
- * Text shown beside the stars, e.g. "3.5 / 5". Values are rounded to two
- * decimals so a precision such as 1/3 does not print 3.3333333333333335.
+ * Two decimals are enough for the finest supported precision (0.01) and keep
+ * a precision such as 1/3 from printing 3.3333333333333335.
  */
+function roundedRating(ratingValue: number): string {
+  return String(Number(ratingValue.toFixed(2)));
+}
+
+/** Text shown beside the stars, e.g. "3.5 / 5". */
 export function ratingValueText(
   ratingValue: number | null,
   maxValue: number,
 ): string {
-  const shown =
-    ratingValue === null ? "\u2013" : String(Number(ratingValue.toFixed(2)));
+  const shown = ratingValue === null ? "\u2013" : roundedRating(ratingValue);
   return `${shown} / ${maxValue}`;
 }
 
@@ -95,8 +99,8 @@ const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
 
   const handleChange = useCallback(
     (_event: React.SyntheticEvent, newValue: number | null) => {
-      // MUI clears its own hover on a change without reporting it, so drop
-      // ours too or the value text keeps showing the pre-click hover.
+      // When a click clears the rating, MUI resets its own hover without
+      // reporting it, so drop ours too or the text keeps the old hover value.
       setHovered(-1);
       const next = nextRatingValue(selected, newValue, {
         clearable,
@@ -111,6 +115,7 @@ const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
   );
 
   const hasLabel = label.trim() !== "";
+  const previewing = hovered >= 0 && !disabled && !readOnly;
 
   return (
     <Box
@@ -137,7 +142,9 @@ const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
           emptyLabelText="No rating"
           getLabelText={(ratingValue) => ratingLabelText(ratingValue, maxValue)}
           onChange={handleChange}
-          onChangeActive={(_event, value) => setHovered(value)}
+          onChangeActive={
+            showValue ? (_event, value) => setHovered(value) : undefined
+          }
         />
         {showValue && (
           // The stars already announce their value; this repeats it visually.
@@ -147,7 +154,7 @@ const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
             color={disabled ? "text.disabled" : "text.secondary"}
             sx={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
           >
-            {ratingValueText(hovered >= 0 ? hovered : selected, maxValue)}
+            {ratingValueText(previewing ? hovered : selected, maxValue)}
           </Typography>
         )}
       </Box>
