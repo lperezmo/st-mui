@@ -24,6 +24,7 @@ export type RatingData = {
   disabled: boolean;
   readOnly: boolean;
   clearable: boolean;
+  showValue?: boolean;
 };
 
 type Props = {
@@ -49,7 +50,24 @@ export function ratingLabelText(
   maxValue: number,
 ): string {
   if (ratingValue === null) return "No rating";
-  return `${ratingValue} of ${maxValue} ${maxValue === 1 ? "star" : "stars"}`;
+  return `${roundedRating(ratingValue)} of ${maxValue} ${maxValue === 1 ? "star" : "stars"}`;
+}
+
+/**
+ * Two decimals are enough for the finest supported precision (0.01) and keep
+ * a precision such as 1/3 from printing 3.3333333333333335.
+ */
+function roundedRating(ratingValue: number): string {
+  return String(Number(ratingValue.toFixed(2)));
+}
+
+/** Text shown beside the stars, e.g. "3.5 / 5". */
+export function ratingValueText(
+  ratingValue: number | null,
+  maxValue: number,
+): string {
+  const shown = ratingValue === null ? "\u2013" : roundedRating(ratingValue);
+  return `${shown} / ${maxValue}`;
 }
 
 const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
@@ -62,8 +80,11 @@ const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
     disabled,
     readOnly,
     clearable,
+    showValue = false,
   } = data;
   const name = useId();
+  // MUI reports the star under the pointer, or -1 when there is none.
+  const [hovered, setHovered] = useState(-1);
   const [selected, setSelected] = useState<number | null>(selectedValue);
   const previousExternalRef = useRef<number | null>(selectedValue);
 
@@ -78,6 +99,9 @@ const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
 
   const handleChange = useCallback(
     (_event: React.SyntheticEvent, newValue: number | null) => {
+      // When a click clears the rating, MUI resets its own hover without
+      // reporting it, so drop ours too or the text keeps the old hover value.
+      setHovered(-1);
       const next = nextRatingValue(selected, newValue, {
         clearable,
         disabled,
@@ -91,6 +115,7 @@ const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
   );
 
   const hasLabel = label.trim() !== "";
+  const previewing = hovered >= 0 && !disabled && !readOnly;
 
   return (
     <Box
@@ -102,18 +127,37 @@ const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
           {label}
         </Typography>
       )}
-      <MuiRating
-        name={name}
-        value={selected}
-        max={maxValue}
-        precision={precision}
-        size={size}
-        disabled={disabled}
-        readOnly={readOnly}
-        emptyLabelText="No rating"
-        getLabelText={(ratingValue) => ratingLabelText(ratingValue, maxValue)}
-        onChange={handleChange}
-      />
+      <Box
+        sx={{ display: "flex", alignItems: "center", gap: 1 }}
+        onMouseLeave={() => setHovered(-1)}
+      >
+        <MuiRating
+          name={name}
+          value={selected}
+          max={maxValue}
+          precision={precision}
+          size={size}
+          disabled={disabled}
+          readOnly={readOnly}
+          emptyLabelText="No rating"
+          getLabelText={(ratingValue) => ratingLabelText(ratingValue, maxValue)}
+          onChange={handleChange}
+          onChangeActive={
+            showValue ? (_event, value) => setHovered(value) : undefined
+          }
+        />
+        {showValue && (
+          // The stars already announce their value; this repeats it visually.
+          <Typography
+            aria-hidden
+            variant="body2"
+            color={disabled ? "text.disabled" : "text.secondary"}
+            sx={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
+          >
+            {ratingValueText(previewing ? hovered : selected, maxValue)}
+          </Typography>
+        )}
+      </Box>
     </Box>
   );
 };

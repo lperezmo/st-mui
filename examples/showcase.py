@@ -1194,6 +1194,7 @@ with tab_rating:
             precision=0.5,
             size="large",
             clearable=True,
+            show_value=True,
             disabled=disabled,
             on_change=_change_callback("rating_useful"),
             key="rating_useful",
@@ -1262,6 +1263,7 @@ score = rating(
     precision=0.5,
     size="large",
     clearable=True,
+    show_value=True,
     on_change=handle_score_change,
     key="score",
 )

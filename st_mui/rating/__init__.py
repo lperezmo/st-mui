@@ -63,10 +63,15 @@ def rating(
     disabled: bool = False,
     read_only: bool = False,
     clearable: bool = True,
+    show_value: bool = False,
     on_change: Callable | None = None,
     key: str | None = None,
 ) -> float | None:
-    """Select a star rating with configurable precision and maximum."""
+    """Select a star rating with configurable precision and maximum.
+
+    With ``show_value=True`` the current rating is written beside the stars,
+    for example ``3.5 / 5``, and follows the pointer while it hovers a star.
+    """
     if not isinstance(label, str):
         raise TypeError("label must be a string")
     if isinstance(max_value, bool) or not isinstance(max_value, int):
@@ -82,6 +87,7 @@ def rating(
         ("disabled", disabled),
         ("read_only", read_only),
         ("clearable", clearable),
+        ("show_value", show_value),
     ):
         if not isinstance(flag, bool):
             raise TypeError(f"{name} must be a boolean")
@@ -115,6 +121,7 @@ def rating(
             "disabled": disabled,
             "readOnly": read_only,
             "clearable": clearable,
+            "showValue": show_value,
         },
         on_selected_value_change=on_change if on_change is not None else _noop,
     )

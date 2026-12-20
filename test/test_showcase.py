@@ -53,6 +53,7 @@ NEW_COMPONENT_FEATURES = {
         "disabled",
         "read_only",
         "clearable",
+        "show_value",
         "on_change",
         "key",
     },
