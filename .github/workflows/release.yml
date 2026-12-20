@@ -120,7 +120,8 @@ jobs:
     environment: pypi
     permissions:
       # PyPI trusted publishing exchanges this OIDC token for an upload token,
-      # and the same token signs the attestations.
+      # and the same permission lets the action mint the token that signs the
+      # attestations.
       id-token: write
     steps:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
