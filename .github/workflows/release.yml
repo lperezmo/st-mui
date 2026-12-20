@@ -4,10 +4,21 @@ on:
   push:
     branches: [master]
 
+# Every job asks for exactly what it needs; nothing is granted by default.
+permissions: {}
+
+# One release at a time. Runs queue rather than cancel, so a release that has
+# already tagged is never cut off before it publishes.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
+    name: Version, tag and GitHub Release
     runs-on: ubuntu-latest
     permissions:
+      # semantic-release pushes the version commit and tag and creates the Release.
       contents: write
     outputs:
       released: ${{ steps.release.outputs.released }}
@@ -27,18 +38,21 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
-  publish:
+  # Builds the dists with a read-only token and no OIDC access. Dependency and
+  # build-tool code runs here, so this job must not hold anything worth
+  # stealing: the jobs below that can publish only handle the finished files.
+  build:
+    name: Build dists
     needs: [release]
     if: needs.release.outputs.released == 'true'
     runs-on: ubuntu-latest
-    environment: pypi
     permissions:
-      contents: write
-      id-token: write
+      contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ needs.release.outputs.tag }}
+          persist-credentials: false
 
       # Build frontend
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -63,19 +77,55 @@ jobs:
         run: |
           uv lock --check
           python scripts/assert_lock_security.py
+      # The build tools and the setuptools backend come from a hash-locked
+      # file, and --no-isolation makes the build use those exact copies
+      # instead of fetching whatever setuptools is newest at release time.
       - run: |
-          python -m pip install --upgrade build twine
-          python -m build
+          python -m pip install --require-hashes -r .github/requirements/release-tools.txt
+          python -m build --no-isolation
           python scripts/assert_package_contents.py
           python -m twine check dist/*
 
-      # Upload dists to the GitHub Release that semantic-release already created
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # Upload dists to the GitHub Release that semantic-release already created
+  release-assets:
+    name: Attach dists to the GitHub Release
+    needs: [release, build]
+    runs-on: ubuntu-latest
+    permissions:
+      # Uploading release assets needs write access; no repository code runs here.
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: dist
+          path: dist/
       - name: Upload assets to GitHub Release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ needs.release.outputs.tag }}" dist/* --clobber
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: gh release upload "$TAG" dist/* --clobber
 
-      # Publish to PyPI
+  publish:
+    name: Publish to PyPI
+    needs: [release, build]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      # PyPI trusted publishing exchanges this OIDC token for an upload token.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: dist
+          path: dist/
+
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # release/v1
         with:
@@ -91,10 +141,12 @@ jobs:
   # PyPI cannot serve yet. A ">=" floor is no safer than an exact pin, because
   # pip cannot satisfy a floor above the newest published version.
   bump-demo:
+    name: Bump the demo app requirement
     needs: [release, publish]
     if: needs.release.outputs.released == 'true'
     runs-on: ubuntu-latest
     permissions:
+      # Pushes the examples/requirements.txt bump to master.
       contents: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -137,11 +189,18 @@ jobs:
           sleep 30
 
       - name: Bump demo app version requirement
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
         run: |
           set -euo pipefail
+          # The version is spliced into a sed expression; refuse anything that
+          # is not a plain version before it gets there.
+          if [[ ! "$VERSION" =~ ^[0-9]+(\.[0-9]+)*([a-z0-9.+-]*)$ ]]; then
+            echo "::error::Unexpected release version: ${VERSION}"
+            exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          VERSION="${{ needs.release.outputs.version }}"
           sed -i "s/st-mui>=.*/st-mui>=${VERSION}/" examples/requirements.txt
           if git diff --quiet -- examples/requirements.txt; then
             echo "examples/requirements.txt already names ${VERSION}; nothing to push."

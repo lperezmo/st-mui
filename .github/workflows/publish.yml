@@ -7,11 +7,13 @@ name: Build & Publish to PyPI (Manual)
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   build:
+    name: Build dists
+    permissions:
+      contents: read
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
     env:
@@ -53,9 +55,10 @@ jobs:
         run: |
           uv lock --check
           python scripts/assert_lock_security.py
+      # Hash-locked build tools and backend; see release.yml.
       - run: |
-          python -m pip install --upgrade build twine
-          python -m build
+          python -m pip install --require-hashes -r .github/requirements/release-tools.txt
+          python -m build --no-isolation
           python scripts/assert_package_contents.py
           python -m twine check dist/*
 
@@ -63,12 +66,15 @@ jobs:
         with:
           name: dist
           path: dist/
+          if-no-files-found: error
 
   publish:
+    name: Publish to PyPI
     needs: [build]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
+      # PyPI trusted publishing exchanges this OIDC token for an upload token.
       id-token: write
     steps:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
