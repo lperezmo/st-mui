@@ -10,5 +10,5 @@
 #     .github/requirements/release-tools.in -o .github/requirements/release-tools.txt
 build
 twine
-setuptools>=70,<77
+setuptools>=84.1
 wheel

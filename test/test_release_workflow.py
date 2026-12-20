@@ -28,7 +28,7 @@ def test_release_lock_command_is_exact_and_fail_fast() -> None:
 
     assert command_match is not None
     assert command_match.group("command") == (
-        'python -m pip install "uv==0.11.32"'
+        'python -m pip install "uv==0.13.15"'
         ' && uv lock --upgrade-package "st-mui"'
         " && git add uv.lock"
     )
