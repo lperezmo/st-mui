@@ -358,6 +358,7 @@ rating(
     disabled=False,
     read_only=False,
     clearable=True,
+    show_value=False,    # write the value beside the stars, e.g. "3.5 / 5"
     on_change=None,
     key=None,
 ) -> float | None

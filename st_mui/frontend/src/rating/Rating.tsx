@@ -24,6 +24,7 @@ export type RatingData = {
   disabled: boolean;
   readOnly: boolean;
   clearable: boolean;
+  showValue?: boolean;
 };
 
 type Props = {
@@ -52,6 +53,19 @@ export function ratingLabelText(
   return `${ratingValue} of ${maxValue} ${maxValue === 1 ? "star" : "stars"}`;
 }
 
+/**
+ * Text shown beside the stars, e.g. "3.5 / 5". Values are rounded to two
+ * decimals so a precision such as 1/3 does not print 3.3333333333333335.
+ */
+export function ratingValueText(
+  ratingValue: number | null,
+  maxValue: number,
+): string {
+  const shown =
+    ratingValue === null ? "\u2013" : String(Number(ratingValue.toFixed(2)));
+  return `${shown} / ${maxValue}`;
+}
+
 const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
   const {
     label,
@@ -62,8 +76,11 @@ const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
     disabled,
     readOnly,
     clearable,
+    showValue = false,
   } = data;
   const name = useId();
+  // MUI reports the star under the pointer, or -1 when there is none.
+  const [hovered, setHovered] = useState(-1);
   const [selected, setSelected] = useState<number | null>(selectedValue);
   const previousExternalRef = useRef<number | null>(selectedValue);
 
@@ -78,6 +95,9 @@ const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
 
   const handleChange = useCallback(
     (_event: React.SyntheticEvent, newValue: number | null) => {
+      // MUI clears its own hover on a change without reporting it, so drop
+      // ours too or the value text keeps showing the pre-click hover.
+      setHovered(-1);
       const next = nextRatingValue(selected, newValue, {
         clearable,
         disabled,
@@ -102,18 +122,35 @@ const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
           {label}
         </Typography>
       )}
-      <MuiRating
-        name={name}
-        value={selected}
-        max={maxValue}
-        precision={precision}
-        size={size}
-        disabled={disabled}
-        readOnly={readOnly}
-        emptyLabelText="No rating"
-        getLabelText={(ratingValue) => ratingLabelText(ratingValue, maxValue)}
-        onChange={handleChange}
-      />
+      <Box
+        sx={{ display: "flex", alignItems: "center", gap: 1 }}
+        onMouseLeave={() => setHovered(-1)}
+      >
+        <MuiRating
+          name={name}
+          value={selected}
+          max={maxValue}
+          precision={precision}
+          size={size}
+          disabled={disabled}
+          readOnly={readOnly}
+          emptyLabelText="No rating"
+          getLabelText={(ratingValue) => ratingLabelText(ratingValue, maxValue)}
+          onChange={handleChange}
+          onChangeActive={(_event, value) => setHovered(value)}
+        />
+        {showValue && (
+          // The stars already announce their value; this repeats it visually.
+          <Typography
+            aria-hidden
+            variant="body2"
+            color={disabled ? "text.disabled" : "text.secondary"}
+            sx={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
+          >
+            {ratingValueText(hovered >= 0 ? hovered : selected, maxValue)}
+          </Typography>
+        )}
+      </Box>
     </Box>
   );
 };

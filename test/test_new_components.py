@@ -413,6 +413,7 @@ def test_rating_round_trips_and_wires_callback(load_component):
         disabled=True,
         read_only=True,
         clearable=False,
+        show_value=True,
         on_change=callback,
     )
 
@@ -427,8 +428,22 @@ def test_rating_round_trips_and_wires_callback(load_component):
         "disabled": True,
         "readOnly": True,
         "clearable": False,
+        "showValue": True,
     }
     assert calls[0]["on_selected_value_change"] is callback
+
+
+def test_rating_hides_the_value_text_by_default(load_component):
+    calls: list[dict[str, Any]] = []
+
+    def renderer(**kwargs):
+        calls.append(kwargs)
+        return None
+
+    module = load_component("rating", renderer)
+    module.rating()
+
+    assert calls[0]["data"]["showValue"] is False
 
 
 def test_rating_preserves_a_falsey_callable_callback(load_component):
@@ -514,6 +529,7 @@ def test_rating_canonicalizes_a_nearly_reciprocal_precision(load_component):
         {"disabled": 1},
         {"read_only": "yes"},
         {"clearable": None},
+        {"show_value": 1},
         {"on_change": "not-callable"},
     ],
 )
