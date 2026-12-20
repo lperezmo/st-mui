@@ -13,3 +13,18 @@ updates:
       uv-security:
         applies-to: security-updates
         patterns: ["*"]
+
+  # Actions are pinned to commit SHAs, so nothing moves them forward unless
+  # something proposes the bump. One grouped PR a month, and only to releases
+  # that have been out for a week.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]

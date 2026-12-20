@@ -1,0 +1,14 @@
+# Tools that build and check the wheel and sdist in CI and in both release
+# workflows. setuptools and wheel are the build backend from pyproject.toml's
+# [build-system]; they are listed here because the release build runs with
+# --no-isolation so that it uses these hash-checked copies.
+#
+# The lock is resolved for Python 3.13, which is what every job that installs
+# it runs. Regenerate release-tools.txt after editing, or to pick up a fix:
+#   uv pip compile --generate-hashes --universal --python-version 3.13 \
+#     --exclude-newer "7 days" \
+#     .github/requirements/release-tools.in -o .github/requirements/release-tools.txt
+build
+twine
+setuptools>=70,<77
+wheel

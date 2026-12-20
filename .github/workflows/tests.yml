@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13'
@@ -39,6 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: st_mui/frontend/package.json
@@ -58,6 +62,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: st_mui/frontend/package.json
@@ -73,6 +79,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: st_mui/frontend/package.json
@@ -96,6 +104,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: frontend-build
@@ -103,8 +113,10 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13'
-      - run: python -m pip install --upgrade build twine
-      - run: python -m build
+      # Same hash-locked tools and --no-isolation build as the release
+      # workflows, so a lock that cannot build fails here first.
+      - run: python -m pip install --require-hashes -r .github/requirements/release-tools.txt
+      - run: python -m build --no-isolation
       - run: python scripts/assert_package_contents.py
       - run: python -m twine check dist/*
       - name: Prove the sdist can build a wheel
@@ -140,6 +152,8 @@ jobs:
             streamlit: ''
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: frontend-build
@@ -149,12 +163,15 @@ jobs:
           python-version: ${{ matrix.python }}
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
         with:
+          version: '0.11.32'
           enable-cache: false
       - name: Install package and selected Streamlit
+        env:
+          STREAMLIT_VERSION: ${{ matrix.streamlit }}
         run: |
           uv venv
-          if [ -n "${{ matrix.streamlit }}" ]; then
-            uv pip install -e . pytest "streamlit==${{ matrix.streamlit }}"
+          if [ -n "$STREAMLIT_VERSION" ]; then
+            uv pip install -e . pytest "streamlit==${STREAMLIT_VERSION}"
           else
             uv pip install -e . pytest
           fi
