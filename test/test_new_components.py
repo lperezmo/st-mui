@@ -870,3 +870,17 @@ def test_slider_accepts_max_value_between_steps(load_component, value, state, ex
     """MUI stops at max_value even when no step lands on it."""
     module = load_component("slider", lambda **_kwargs: {"selected_value": state})
     assert module.slider(value=value, min_value=0, max_value=100, step=15) == expected
+
+
+@pytest.mark.parametrize(
+    ("free_solo", "expected"),
+    [(False, ["a"]), (True, ["a", "b"])],
+)
+def test_autocomplete_keeps_selections_that_are_still_options(
+    load_component, free_solo, expected
+):
+    module = load_component(
+        "autocomplete", lambda **_kwargs: {"selected_value": ["a", "b", 3]}
+    )
+    selected = module.autocomplete(["a", "c"], multiple=True, free_solo=free_solo)
+    assert selected == expected
