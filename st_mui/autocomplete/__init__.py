@@ -7,6 +7,7 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from st_mui._compat import component
+from st_mui._set_value import settable
 
 _component = component(
     "st-mui.autocomplete",
@@ -175,6 +176,7 @@ def _result_value(
     return selected
 
 
+@settable("selectedValue")
 def autocomplete(
     options: Sequence[JsonScalar | Mapping[str, Any]] | None = None,
     label: str = "Select an option",

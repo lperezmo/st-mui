@@ -16,6 +16,7 @@ _COMPONENT_IMPORTS = {
     "slider": "st_mui.slider",
     "rating": "st_mui.rating",
     "data_grid": "st_mui.data_grid",
+    "set_value": "st_mui._set_value",
 }
 
 
@@ -43,4 +44,5 @@ __all__ = [
     "slider",
     "rating",
     "data_grid",
+    "set_value",
 ]

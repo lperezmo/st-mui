@@ -19,6 +19,7 @@ import type {
   DateView,
   PickerChangeHandlerContext,
 } from "@mui/x-date-pickers/models";
+import { useSetValueId } from "../shared/setValue";
 
 export type DatePickerState = {
   selected_date: string | null;
@@ -125,22 +126,28 @@ const DatePickerComponent: FC<Props> = ({ data, setStateValue }) => {
     serializeDatePickerValue(parseDatePickerValue(value)),
   );
   const previousExternalValueRef = useRef(value);
+  const setValueId = useSetValueId();
+  const previousSetValueId = useRef(setValueId);
   const inputId = usePickerId("date-picker");
   const guard = useLoopGuard<string | null>("date_picker value", Object.is);
 
   useEffect(() => {
     const next = serializeDatePickerValue(parseDatePickerValue(value));
+    const isSet = previousSetValueId.current !== setValueId;
+    previousSetValueId.current = setValueId;
+    if (isSet) guard.picked(selectedValueRef.current, next);
     if (
-      previousExternalValueRef.current !== value &&
-      (next === selectedValueRef.current ||
-        guard.allow(selectedValueRef.current, next))
+      isSet ||
+      (previousExternalValueRef.current !== value &&
+        (next === selectedValueRef.current ||
+          guard.allow(selectedValueRef.current, next)))
     ) {
       const synced = syncExternalDatePickerValue(value, setStateValue);
       selectedValueRef.current = serializeDatePickerValue(synced);
       setSelected(synced);
     }
     previousExternalValueRef.current = value;
-  }, [value, setStateValue, guard]);
+  }, [value, setStateValue, guard, setValueId]);
 
   const handleChange = useCallback(
     (

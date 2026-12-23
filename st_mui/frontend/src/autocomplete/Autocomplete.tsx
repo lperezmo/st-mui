@@ -3,6 +3,7 @@ import type { FrontendRendererArgs } from "@streamlit/component-v2-lib";
 import MuiAutocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
+import { useSetValueId } from "../shared/setValue";
 
 export type AutocompleteScalar = string | number | boolean;
 
@@ -213,8 +214,13 @@ const AutocompleteComponent: FC<Props> = ({ data, setStateValue }) => {
     freeSolo,
   });
 
+  const setValueId = useSetValueId();
+  const previousSetValueId = useRef(setValueId);
+
   useEffect(() => {
     const previous = previousDataRef.current;
+    const isSet = previousSetValueId.current !== setValueId;
+    previousSetValueId.current = setValueId;
     const nextSelection = reconcileAutocompleteSelection(
       selectedValueRef.current,
       previous.selectedValue,
@@ -222,7 +228,7 @@ const AutocompleteComponent: FC<Props> = ({ data, setStateValue }) => {
       options,
       multiple,
       freeSolo,
-      previous.multiple !== multiple || previous.freeSolo !== freeSolo,
+      isSet || previous.multiple !== multiple || previous.freeSolo !== freeSolo,
     );
     const nextSerialized = serializeAutocompleteSelection(
       nextSelection,
@@ -237,7 +243,7 @@ const AutocompleteComponent: FC<Props> = ({ data, setStateValue }) => {
     }
     selectedValueRef.current = nextSerialized;
     setSelected(nextSelection);
-  }, [selectedValue, options, multiple, freeSolo]);
+  }, [selectedValue, options, multiple, freeSolo, setValueId]);
 
   const handleChange = useCallback(
     (_event: React.SyntheticEvent, newValue: Selection) => {

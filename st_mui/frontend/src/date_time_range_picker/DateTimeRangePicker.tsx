@@ -21,6 +21,7 @@ import type {
 import { serializeWallClockDateTime } from "../shared/datetime";
 import { usePickerId } from "../shared/id";
 import { resolveTimeSteps } from "../shared/timeSteps";
+import { useSetValueId } from "../shared/setValue";
 
 export type DateTimeRangePickerState = {
   start_datetime: string | null;
@@ -219,16 +220,21 @@ const DateTimeRangePickerComponent: FC<Props> = ({
   const fieldIdBase = usePickerId("date-time-range-picker");
   const helperTextId = `${fieldIdBase}-helper`;
 
+  const setValueId = useSetValueId();
+  const previousSetValueId = useRef(setValueId);
+
   useEffect(() => {
     const incoming = {
       start_datetime: startValue,
       end_datetime: endValue,
     };
-    if (!sameDateTimePair(incoming, latestValue.current)) {
+    const isSet = previousSetValueId.current !== setValueId;
+    previousSetValueId.current = setValueId;
+    if (isSet || !sameDateTimePair(incoming, latestValue.current)) {
       latestValue.current = incoming;
       setSelected(syncExternalDateTimeRangeValue(incoming, setStateValue));
     }
-  }, [startValue, endValue, setStateValue]);
+  }, [startValue, endValue, setStateValue, setValueId]);
 
   const commit = useCallback(
     (newValue: DateTimePair, valid: boolean) => {

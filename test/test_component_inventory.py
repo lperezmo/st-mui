@@ -8,6 +8,8 @@ from pathlib import Path
 import st_mui
 
 ROOT = Path(__file__).resolve().parents[1]
+# Exported beside the components.
+HELPERS = {"set_value"}
 EXPECTED = {
     "autocomplete",
     "data_grid",
@@ -36,8 +38,8 @@ def test_component_inventories_match():
     assert guard_array is not None
 
     inventories = {
-        "public exports": set(st_mui.__all__),
-        "lazy imports": set(st_mui._COMPONENT_IMPORTS),
+        "public exports": set(st_mui.__all__) - HELPERS,
+        "lazy imports": set(st_mui._COMPONENT_IMPORTS) - HELPERS,
         "Streamlit manifest": set(
             re.findall(
                 r"\[\[tool\.streamlit\.component\.components\]\]\s+"

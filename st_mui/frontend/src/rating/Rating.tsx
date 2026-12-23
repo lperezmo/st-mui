@@ -10,6 +10,7 @@ import type { FrontendRendererArgs } from "@streamlit/component-v2-lib";
 import Box from "@mui/material/Box";
 import MuiRating from "@mui/material/Rating";
 import Typography from "@mui/material/Typography";
+import { useSetValueId } from "../shared/setValue";
 
 export type RatingState = {
   selected_value: number | null;
@@ -87,15 +88,19 @@ const RatingComponent: FC<Props> = ({ data, setStateValue }) => {
   const [hovered, setHovered] = useState(-1);
   const [selected, setSelected] = useState<number | null>(selectedValue);
   const previousExternalRef = useRef<number | null>(selectedValue);
+  const setValueId = useSetValueId();
+  const previousSetValueId = useRef(setValueId);
 
   useEffect(() => {
-    if (previousExternalRef.current !== selectedValue) {
+    const isSet = previousSetValueId.current !== setValueId;
+    previousSetValueId.current = setValueId;
+    if (isSet || previousExternalRef.current !== selectedValue) {
       previousExternalRef.current = selectedValue;
       setSelected((current) =>
         current === selectedValue ? current : selectedValue,
       );
     }
-  }, [selectedValue]);
+  }, [selectedValue, setValueId]);
 
   const handleChange = useCallback(
     (_event: React.SyntheticEvent, newValue: number | null) => {

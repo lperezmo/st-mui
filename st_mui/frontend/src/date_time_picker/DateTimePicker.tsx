@@ -20,6 +20,7 @@ import type {
   DateTimeValidationError,
   PickerChangeHandlerContext,
 } from "@mui/x-date-pickers/models";
+import { useSetValueId } from "../shared/setValue";
 
 export type DateTimePickerState = {
   selected_datetime: string | null;
@@ -123,16 +124,20 @@ const DateTimePickerComponent: FC<Props> = ({ data, setStateValue }) => {
     serializeWallClockDateTime(parseDateTimePickerValue(value)),
   );
   const previousExternalValueRef = useRef(value);
+  const setValueId = useSetValueId();
+  const previousSetValueId = useRef(setValueId);
   const inputId = usePickerId("date-time-picker");
 
   useEffect(() => {
-    if (previousExternalValueRef.current !== value) {
+    const isSet = previousSetValueId.current !== setValueId;
+    previousSetValueId.current = setValueId;
+    if (isSet || previousExternalValueRef.current !== value) {
       const synced = syncExternalDateTimePickerValue(value, setStateValue);
       selectedValueRef.current = serializeWallClockDateTime(synced);
       setSelected(synced);
     }
     previousExternalValueRef.current = value;
-  }, [value, setStateValue]);
+  }, [value, setStateValue, setValueId]);
 
   const handleChange = useCallback(
     (

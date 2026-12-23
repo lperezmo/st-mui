@@ -19,6 +19,7 @@ import type {
   TimeValidationError,
   TimeView,
 } from "@mui/x-date-pickers/models";
+import { useSetValueId } from "../shared/setValue";
 
 export type TimePickerState = {
   selected_time: string | null;
@@ -130,16 +131,20 @@ const TimePickerComponent: FC<Props> = ({ data, setStateValue }) => {
     serializeTimePickerValue(parseTimePickerValue(value)),
   );
   const previousExternalValueRef = useRef(value);
+  const setValueId = useSetValueId();
+  const previousSetValueId = useRef(setValueId);
   const inputId = usePickerId("time-picker");
 
   useEffect(() => {
-    if (previousExternalValueRef.current !== value) {
+    const isSet = previousSetValueId.current !== setValueId;
+    previousSetValueId.current = setValueId;
+    if (isSet || previousExternalValueRef.current !== value) {
       const synced = syncExternalTimePickerValue(value, setStateValue);
       selectedValueRef.current = serializeTimePickerValue(synced);
       setSelected(synced);
     }
     previousExternalValueRef.current = value;
-  }, [value, setStateValue]);
+  }, [value, setStateValue, setValueId]);
 
   const handleChange = useCallback(
     (
