@@ -19,6 +19,7 @@ import {
   type GridSortModel,
   type GridValidRowModel,
 } from "@mui/x-data-grid";
+import { useLoopGuard } from "../shared/loopGuard";
 
 export type DataGridEvent = {
   type: "selection" | "sort" | "filter" | "pagination";
@@ -130,6 +131,24 @@ export function sameGridModel(left: unknown, right: unknown): boolean {
   );
 }
 
+/**
+ * MUI tags an item typed into the filter panel with the input it came from.
+ * The grid needs that tag to keep the text being typed, Python does not. An
+ * emptied value is undefined, which JSON drops: drop it here too, so the same
+ * filter is recognised when the app feeds it back.
+ */
+export function filterModelForPython(model: GridFilterModel): GridFilterModel {
+  return {
+    ...model,
+    items: model.items.map((item) => {
+      const { fromInput: _fromInput, ...rest } = item as typeof item & {
+        fromInput?: string;
+      };
+      return JSON.parse(JSON.stringify(rest));
+    }),
+  };
+}
+
 export function reconcileGridModel<T>(
   current: T,
   previousExternal: T,
@@ -197,8 +216,19 @@ const DataGridComponent: FC<Props> = ({
   const previousSortRef = useRef<GridSortModel>(sortModel);
   const filterRef = useRef<GridFilterModel>(filterModel);
   const previousFilterRef = useRef<GridFilterModel>(filterModel);
+  // Filters from the panel that an app may still feed back, one run late. MUI
+  // gives their items a random id, so they differ from the app's own.
+  const typedFiltersRef = useRef<GridFilterModel[]>([]);
   const paginationRef = useRef<GridPaginationModel>({ page: 0, pageSize });
   const previousPageSizeRef = useRef(pageSize);
+  const sortGuard = useLoopGuard<GridSortModel>(
+    "data_grid sort_model",
+    sameGridModel,
+  );
+  const filterGuard = useLoopGuard<GridFilterModel>(
+    "data_grid filter_model",
+    sameGridModel,
+  );
 
   useEffect(() => {
     const source = reconcileGridModel(
@@ -223,35 +253,60 @@ const DataGridComponent: FC<Props> = ({
       sortModel,
       sameGridModel,
     );
-    const next = source
-      .filter((item) => columnFields.has(item.field))
-      .slice(0, 1);
+    const usable = (model: GridSortModel) =>
+      model.filter((item) => columnFields.has(item.field)).slice(0, 1);
+    let next = usable(source);
+    if (
+      source !== sortRef.current &&
+      !sameGridModel(sortRef.current, next) &&
+      !sortGuard.allow(sortRef.current, next)
+    ) {
+      next = usable(sortRef.current);
+    }
     const stateChanged = !sameGridModel(sortRef.current, next);
     sortRef.current = next;
     previousSortRef.current = sortModel;
     setSort(next);
     if (stateChanged) setStateValue("sort_model", next);
-  }, [sortModel, columnFields, setStateValue]);
+  }, [sortModel, columnFields, setStateValue, sortGuard]);
 
   useEffect(() => {
+    const echo = typedFiltersRef.current.findIndex((typed) =>
+      sameGridModel(typed, filterModel),
+    );
+    if (echo >= 0) {
+      // Not a new filter from the app; adopting it would undo later typing.
+      typedFiltersRef.current.splice(0, echo + 1);
+      previousFilterRef.current = filterModel;
+    }
     const source = reconcileGridModel(
       filterRef.current,
       previousFilterRef.current,
       filterModel,
       sameGridModel,
     );
-    const next = {
-      ...source,
-      items: source.items
+    const usable = (model: GridFilterModel) => ({
+      ...model,
+      items: model.items
         .filter((item) => columnFields.has(item.field))
         .slice(0, 1),
-    };
+    });
+    let next = usable(source);
+    if (
+      source !== filterRef.current &&
+      !sameGridModel(filterRef.current, next) &&
+      !filterGuard.allow(filterRef.current, next)
+    ) {
+      next = usable(filterRef.current);
+    }
     const stateChanged = !sameGridModel(filterRef.current, next);
     filterRef.current = next;
     previousFilterRef.current = filterModel;
-    setFilter(next);
-    if (stateChanged) setStateValue("filter_model", next);
-  }, [filterModel, columnFields, setStateValue]);
+    if (stateChanged) {
+      setFilter(next);
+      setStateValue("filter_model", next);
+    }
+  }, [filterModel, columnFields, setStateValue, filterGuard]);
 
   useEffect(() => {
     const source =
@@ -297,25 +352,31 @@ const DataGridComponent: FC<Props> = ({
       const next = model.slice(0, 1);
       setSort(next);
       if (sameGridModel(sortRef.current, next)) return;
+      sortGuard.picked(sortRef.current, next);
       sortRef.current = next;
       setStateValue("sort_model", next);
       emit({ type: "sort", value: next });
     },
-    [disabled, emit, setStateValue],
+    [disabled, emit, setStateValue, sortGuard],
   );
 
   const handleFilter = useCallback(
     (model: GridFilterModel) => {
       if (disabled) return;
       // Same single-filter contract as sorting: clamp locally.
-      const next = { ...model, items: model.items.slice(0, 1) };
-      setFilter(next);
+      const shown = { ...model, items: model.items.slice(0, 1) };
+      setFilter(shown);
+      const next = filterModelForPython(shown);
       if (sameGridModel(filterRef.current, next)) return;
+      filterGuard.picked(filterRef.current, next);
       filterRef.current = next;
+      if (next.items.some((item) => item.id != null)) {
+        typedFiltersRef.current.push(next);
+      }
       setStateValue("filter_model", next);
       emit({ type: "filter", value: next });
     },
-    [disabled, emit, setStateValue],
+    [disabled, emit, setStateValue, filterGuard],
   );
 
   const handlePagination = useCallback(

@@ -79,6 +79,9 @@ def _valid_selected_number(
         return value in allowed_values
     if step is None:
         return False
+    if value == max_value:
+        # MUI stops at the maximum even when no step lands on it.
+        return True
     try:
         intervals = (value - min_value) / step
     except OverflowError:

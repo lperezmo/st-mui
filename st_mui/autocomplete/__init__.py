@@ -156,6 +156,14 @@ def _result_value(
             result.get("selected_value", empty),
             multiple=multiple,
         )
+        if isinstance(selected, list):
+            # Options can go away while their values are still selected.
+            selected = [
+                item
+                for item in selected
+                if _value_key(item) in option_keys
+                or (free_solo and isinstance(item, str))
+            ]
         _validate_selected_values(
             selected,
             multiple=multiple,

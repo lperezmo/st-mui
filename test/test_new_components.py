@@ -854,3 +854,33 @@ def test_data_grid_rejects_invalid_or_ambiguous_inputs(load_component, kwargs):
     module = load_component("data_grid", lambda **_kwargs: None)
     with pytest.raises((TypeError, ValueError)):
         module.data_grid(**kwargs)
+
+
+@pytest.mark.parametrize(
+    ("value", "state", "expected"),
+    [
+        (30, 100, 100),
+        ((15, 30), [15, 100], (15, 100)),
+        ((15, 30), [100, 100], (100, 100)),
+        (30, 95, 30),
+        ((15, 30), [15, 95], (15, 30)),
+    ],
+)
+def test_slider_accepts_max_value_between_steps(load_component, value, state, expected):
+    """MUI stops at max_value even when no step lands on it."""
+    module = load_component("slider", lambda **_kwargs: {"selected_value": state})
+    assert module.slider(value=value, min_value=0, max_value=100, step=15) == expected
+
+
+@pytest.mark.parametrize(
+    ("free_solo", "expected"),
+    [(False, ["a"]), (True, ["a", "b"])],
+)
+def test_autocomplete_keeps_selections_that_are_still_options(
+    load_component, free_solo, expected
+):
+    module = load_component(
+        "autocomplete", lambda **_kwargs: {"selected_value": ["a", "b", 3]}
+    )
+    selected = module.autocomplete(["a", "c"], multiple=True, free_solo=free_solo)
+    assert selected == expected
