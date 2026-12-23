@@ -123,6 +123,34 @@ test("a value the component no longer takes gives way to value=", () => {
   expect(view.shown()).toBe("1");
 });
 
+test("a remount after the set value gave way sends only value=", () => {
+  const refused = rate(3);
+  mount(RATING, { setValue: refused }).unmount();
+  // Python does not know that it was shown, and asks for value= instead.
+  const setValue = rate(1);
+  for (let i = 0; i < 2; i++) {
+    const view = mount(RATING, { setValue });
+    expect(view.shown()).toBe("1");
+    expect(view.sent).toEqual(confirmation(setValue) as never);
+    view.unmount();
+  }
+  const view = mount(RATING, { setValue: { ...setValue, confirmed: true } });
+  expect(view.shown()).toBe("1");
+  view.pick(4);
+  expect(view.sent).toEqual([["selected_value", 4]]);
+});
+
+test("a component on screen gives way to value= without an edit", () => {
+  const refused = rate(3);
+  const view = mount(RATING, { setValue: refused });
+  view.pick(4);
+  view.sent.length = 0;
+  const setValue = rate(1);
+  view.show({ setValue });
+  expect(view.shown()).toBe("1");
+  expect(view.sent).toEqual(confirmation(setValue) as never);
+});
+
 test("the value stays when Python forgets that it was set", () => {
   const view = mount(RATING, { setValue: rate(3) });
   view.show({});
