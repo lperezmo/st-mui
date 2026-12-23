@@ -1,6 +1,20 @@
 # CHANGELOG
 
 
+## v0.7.0 (2026-12-23)
+
+### Chores
+
+- Bump demo app requirement to v0.6.1
+  ([`c1e2f6d`](https://github.com/lperezmo/st-mui/commit/c1e2f6d5f5d95cd91e4e5a711dc2b091edeccd70))
+
+### Features
+
+- Set a component's value from Python with set_value
+  ([#44](https://github.com/lperezmo/st-mui/pull/44),
+  [`22b1fd9`](https://github.com/lperezmo/st-mui/commit/22b1fd9b4507de9f7e2738e1d6677ad72ab16a2d))
+
+
 ## v0.6.1 (2026-12-23)
 
 ### Bug Fixes
