@@ -7,6 +7,7 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from st_mui._compat import component
+from st_mui._set_value import settable
 
 _component = component(
     "st-mui.slider",
@@ -94,6 +95,7 @@ def _valid_selected_number(
     )
 
 
+@settable("selectedValue")
 def slider(
     label: str = "Select a value",
     value: Number | Sequence[Number] | None = None,

@@ -15,6 +15,7 @@ import { ThemeProvider } from "@mui/material/styles";
 import ScopedCssBaseline from "@mui/material/ScopedCssBaseline";
 import { CacheProvider } from "@emotion/react";
 import createCache, { type EmotionCache } from "@emotion/cache";
+import { SetValue } from "./setValue";
 import { getStreamlitMuiTheme } from "./theme";
 
 const reactRoots: WeakMap<FrontendRendererArgs["parentElement"], Root> =
@@ -95,11 +96,15 @@ export function createMuiRenderer<
         <CacheProvider value={emotionCache}>
           <ThemeProvider theme={theme}>
             <ScopedCssBaseline enableColorScheme>
-              <Component
-                data={data}
-                setStateValue={setStateValue}
-                setTriggerValue={setTriggerValue}
-              />
+              <SetValue data={data} setStateValue={setStateValue}>
+                {(shownData, sendStateValue) => (
+                  <Component
+                    data={shownData}
+                    setStateValue={sendStateValue}
+                    setTriggerValue={setTriggerValue}
+                  />
+                )}
+              </SetValue>
             </ScopedCssBaseline>
           </ThemeProvider>
         </CacheProvider>

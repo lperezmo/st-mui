@@ -45,7 +45,7 @@ def test_import_is_lazy_and_exports_every_component():
     """``import st_mui`` must not register anything (file-backed registration
     needs runtime discovery, so an eager import would raise outside a real
     ``streamlit run``), yet every component must be reachable via PEP 562."""
-    assert sorted(st_mui.__all__) == sorted(COMPONENTS)
+    assert sorted(st_mui.__all__) == sorted([*COMPONENTS, "set_value"])
     for name in COMPONENTS:
         assert name in st_mui._COMPONENT_IMPORTS, f"{name} missing from lazy imports"
 

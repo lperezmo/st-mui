@@ -6,6 +6,7 @@ import math
 from collections.abc import Callable
 
 from st_mui._compat import component
+from st_mui._set_value import settable
 
 _component = component(
     "st-mui.rating",
@@ -53,6 +54,7 @@ def _is_aligned(value: float, precision: float) -> bool:
     )
 
 
+@settable("selectedValue")
 def rating(
     label: str = "Rating",
     value: float | None = None,

@@ -3,6 +3,7 @@ import type { FrontendRendererArgs } from "@streamlit/component-v2-lib";
 import Box from "@mui/material/Box";
 import MuiSlider from "@mui/material/Slider";
 import Typography from "@mui/material/Typography";
+import { useSetValueId } from "../shared/setValue";
 
 export type SliderValue = number | number[];
 
@@ -97,13 +98,18 @@ const SliderComponent: FC<Props> = ({ data, setStateValue }) => {
     normalizeSliderValue(selectedValue),
   );
   const previousBoundsRef = useRef({ minValue, maxValue });
+  const setValueId = useSetValueId();
+  const previousSetValueId = useRef(setValueId);
 
   useEffect(() => {
     const boundsChanged =
       previousBoundsRef.current.minValue !== minValue ||
       previousBoundsRef.current.maxValue !== maxValue;
     previousBoundsRef.current = { minValue, maxValue };
+    const isSet = previousSetValueId.current !== setValueId;
+    previousSetValueId.current = setValueId;
     if (
+      isSet ||
       boundsChanged ||
       !sliderValuesEqual(previousSelectedValue.current, selectedValue)
     ) {
@@ -116,7 +122,7 @@ const SliderComponent: FC<Props> = ({ data, setStateValue }) => {
         ),
       );
     }
-  }, [selectedValue, minValue, maxValue]);
+  }, [selectedValue, minValue, maxValue, setValueId]);
 
   const handleChange = useCallback(
     (_event: Event, newValue: number | number[]) => {

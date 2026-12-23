@@ -16,6 +16,7 @@ from st_mui._picker import (
     normalize_optional_text,
     normalize_views,
 )
+from st_mui._set_value import settable
 
 _component = component(
     "st-mui.date_time_range_picker",
@@ -86,6 +87,7 @@ def _returned_range(
     return start, end
 
 
+@settable("startValue", "endValue")
 def date_time_range_picker(
     label: str = "Select date & time range",
     value: tuple[datetime | str | None, datetime | str | None] | None = None,

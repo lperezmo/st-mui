@@ -14,6 +14,7 @@ from st_mui._picker import (
     normalize_time_value,
     normalize_views,
 )
+from st_mui._set_value import settable
 
 _component = component(
     "st-mui.time_picker",
@@ -22,6 +23,7 @@ _component = component(
 )
 
 
+@settable("value")
 def time_picker(
     label: str = "Select a time",
     value: time | str | None = None,

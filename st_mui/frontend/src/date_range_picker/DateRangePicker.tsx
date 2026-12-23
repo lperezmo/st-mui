@@ -19,6 +19,7 @@ import type {
   PickerChangeHandlerContext,
 } from "@mui/x-date-pickers/models";
 import { usePickerId } from "../shared/id";
+import { useSetValueId } from "../shared/setValue";
 
 export type DateRangePickerState = {
   start_date: string | null;
@@ -216,13 +217,18 @@ const DateRangePickerComponent: FC<Props> = ({
   const fieldIdBase = usePickerId("date-range-picker");
   const helperTextId = `${fieldIdBase}-helper`;
 
+  const setValueId = useSetValueId();
+  const previousSetValueId = useRef(setValueId);
+
   useEffect(() => {
     const incoming = { start_date: startValue, end_date: endValue };
-    if (!sameDatePair(incoming, latestValue.current)) {
+    const isSet = previousSetValueId.current !== setValueId;
+    previousSetValueId.current = setValueId;
+    if (isSet || !sameDatePair(incoming, latestValue.current)) {
       latestValue.current = incoming;
       setSelected(syncExternalDateRangeValue(incoming, setStateValue));
     }
-  }, [startValue, endValue, setStateValue]);
+  }, [startValue, endValue, setStateValue, setValueId]);
 
   const commit = useCallback(
     (newValue: DatePair, valid: boolean) => {

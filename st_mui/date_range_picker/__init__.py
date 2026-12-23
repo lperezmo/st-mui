@@ -9,6 +9,7 @@ from typing import Any
 
 from st_mui._compat import component
 from st_mui._picker import normalize_bool, normalize_optional_text, normalize_views
+from st_mui._set_value import settable
 
 _component = component(
     "st-mui.date_range_picker",
@@ -83,6 +84,7 @@ def _returned_range(
     return start, end
 
 
+@settable("startValue", "endValue")
 def date_range_picker(
     label: str = "Select date range",
     value: tuple[date | str | None, date | str | None] | None = None,
