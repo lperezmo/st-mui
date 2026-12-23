@@ -1,13 +1,22 @@
 import "./setup-dom";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, expect, test } from "bun:test";
-import type { ComponentProps } from "react";
+import { afterEach, describe, expect, test } from "bun:test";
+import type { ComponentType } from "react";
+import AutocompleteComponent from "../src/autocomplete/Autocomplete";
+import DatePickerComponent from "../src/date_picker/DatePicker";
+import DateRangePickerComponent from "../src/date_range_picker/DateRangePicker";
+import DateTimePickerComponent from "../src/date_time_picker/DateTimePicker";
+import DateTimeRangePickerComponent from "../src/date_time_range_picker/DateTimeRangePicker";
 import RatingComponent from "../src/rating/Rating";
 import { SetValue } from "../src/shared/setValue";
+import SliderComponent from "../src/slider/Slider";
+import TimePickerComponent from "../src/time_picker/TimePicker";
 
 afterEach(cleanup);
 
-const BASE = {
+type Data = Record<string, unknown>;
+
+const RATING: Data = {
   label: "Rating",
   selectedValue: 1,
   maxValue: 5,
@@ -19,34 +28,34 @@ const BASE = {
 };
 
 let ids = 0;
-const request = (value: number | null) => ({
-  id: `id-${++ids}`,
-  state: { selected_value: value },
-  data: { selectedValue: value },
-});
+function request(data: Data, state: Data, id = `id-${++ids}`) {
+  return { id, confirmed: false, show: `show-${++ids}`, state, data };
+}
+const rate = (value: number | null, id?: string) =>
+  request({ selectedValue: value }, { selected_value: value }, id);
 
-function mount(first: Record<string, unknown> = {}) {
-  const sent: unknown[] = [];
-  const setStateValue = (_name: string, value: unknown) => {
-    sent.push(value);
+function mount(
+  base: Data,
+  first: Data = {},
+  Component: unknown = RatingComponent,
+) {
+  const Inner = Component as ComponentType<Data>;
+  const sent: [string, unknown][] = [];
+  const setStateValue = (name: string, value: unknown) => {
+    sent.push([name, value]);
   };
-  const element = (extra: Record<string, unknown>) => (
-    <SetValue data={{ ...BASE, ...extra }} setStateValue={setStateValue}>
+  const element = (extra: Data) => (
+    <SetValue data={{ ...base, ...extra }} setStateValue={setStateValue}>
       {(data, send) => (
-        <RatingComponent
-          {...({
-            data,
-            setStateValue: send,
-            setTriggerValue() {},
-          } as unknown as ComponentProps<typeof RatingComponent>)}
-        />
+        <Inner data={data} setStateValue={send} setTriggerValue={() => {}} />
       )}
     </SetValue>
   );
   const view = render(element(first));
   return {
     sent,
-    show: (extra: Record<string, unknown>) => view.rerender(element(extra)),
+    container: view.container,
+    show: (extra: Data) => view.rerender(element(extra)),
     pick: (value: number) =>
       fireEvent.click(
         view.container.querySelector(`input[type=radio][value="${value}"]`)!,
@@ -58,43 +67,198 @@ function mount(first: Record<string, unknown> = {}) {
   };
 }
 
+const confirmation = (setValue: ReturnType<typeof request>) => [
+  ...Object.entries(setValue.state),
+  ["set_value_id", setValue.id],
+];
+
 test("a value the app set replaces the user's, also when value= is the same", () => {
-  const view = mount();
+  const view = mount(RATING);
   view.pick(4);
-  const setValue = request(1);
+  const setValue = rate(1);
   view.show({ setValue });
   expect(view.shown()).toBe("1");
-  expect(view.sent).toEqual([4, 1]);
   view.pick(5);
   view.show({ setValue });
   expect(view.shown()).toBe("5");
-  expect(view.sent).toEqual([4, 1, 5]);
+  expect(view.sent).toEqual([
+    ["selected_value", 4],
+    ...confirmation(setValue),
+    ["selected_value", 5],
+  ] as never);
 });
 
-test("the same value in every run is sent once", () => {
-  const view = mount();
-  for (let run = 0; run < 4; run++) view.show({ setValue: request(3) });
-  expect(view.sent).toEqual([3]);
-  view.pick(2);
-  view.show({ setValue: request(3) });
-  expect(view.sent).toEqual([3, 2, 3]);
-  expect(view.shown()).toBe("3");
+test("the same value again is shown, but not confirmed again", () => {
+  const view = mount(RATING);
+  const first = rate(3);
+  view.show({ setValue: first });
+  for (let run = 0; run < 3; run++) {
+    view.show({ setValue: { ...rate(3, first.id), confirmed: run > 0 } });
+  }
+  expect(view.sent).toEqual(confirmation(first) as never);
 });
 
 test("a changed value= counts again", () => {
-  const setValue = request(3);
-  const view = mount({ setValue });
+  const setValue = rate(3);
+  const view = mount(RATING, { setValue });
   expect(view.shown()).toBe("3");
   view.show({ setValue, selectedValue: 2 });
   expect(view.shown()).toBe("2");
-  expect(view.sent).toEqual([3]);
+});
+
+test("a value the component no longer takes gives way to value=", () => {
+  const setValue = rate(3);
+  const view = mount(RATING, { setValue });
+  view.show({ setValue: { ...setValue, data: null } });
+  expect(view.shown()).toBe("1");
+});
+
+test("the value stays when Python forgets that it was set", () => {
+  const view = mount(RATING, { setValue: rate(3) });
+  view.show({});
+  expect(view.shown()).toBe("3");
 });
 
 test("a value is confirmed once, also after a remount", () => {
-  const setValue = request(3);
-  const first = mount({ setValue });
-  expect(first.sent).toEqual([3]);
+  const setValue = rate(3);
+  const first = mount(RATING, { setValue });
+  expect(first.sent).toEqual(confirmation(setValue) as never);
   first.unmount();
-  const second = mount({ setValue });
-  expect(second.sent).toEqual([]);
+  expect(mount(RATING, { setValue }).sent).toEqual([]);
+});
+
+const PICKER: Data = {
+  label: "Pick",
+  startLabel: "Start",
+  endLabel: "End",
+  ampm: true,
+  disabled: false,
+  readOnly: false,
+  clearable: true,
+  disablePast: false,
+  disableFuture: false,
+  minutesStep: 1,
+  helperText: null,
+  format: null,
+  openTo: null,
+  views: null,
+};
+const clear = (root: HTMLElement) => {
+  for (const button of root.querySelectorAll(
+    'button[aria-label="Clear"], button[title="Clear"]',
+  )) {
+    fireEvent.click(button);
+  }
+};
+
+// Puts the start after the end, which stays on screen without being sent.
+const startTooLate = (root: HTMLElement) => {
+  const year = root.querySelector<HTMLElement>('[aria-label="Year"]')!;
+  fireEvent.click(year);
+  year.focus();
+  fireEvent.keyDown(year, { key: "ArrowUp" });
+};
+
+const COMPONENTS: [
+  string,
+  unknown,
+  Data,
+  string[],
+  (root: HTMLElement) => void,
+][] = [
+  [
+    "slider",
+    SliderComponent,
+    {
+      label: "Slide",
+      selectedValue: 10,
+      minValue: 0,
+      maxValue: 100,
+      step: 1,
+      marks: false,
+      valueLabelDisplay: "auto",
+      disabled: false,
+    },
+    ["selectedValue"],
+    (root) =>
+      fireEvent.change(root.querySelector("input")!, { target: { value: 40 } }),
+  ],
+  [
+    "autocomplete",
+    AutocompleteComponent,
+    {
+      options: [{ label: "A", value: "a" }],
+      label: "Auto",
+      selectedValue: "a",
+      multiple: false,
+      freeSolo: false,
+      placeholder: "",
+      helperText: null,
+      clearable: true,
+      disabled: false,
+    },
+    ["selectedValue"],
+    clear,
+  ],
+  [
+    "date_picker",
+    DatePickerComponent,
+    { ...PICKER, value: "2026-01-05" },
+    ["value"],
+    clear,
+  ],
+  [
+    "time_picker",
+    TimePickerComponent,
+    { ...PICKER, value: "09:30:00" },
+    ["value"],
+    clear,
+  ],
+  [
+    "date_time_picker",
+    DateTimePickerComponent,
+    { ...PICKER, value: "2026-01-05T09:30:00" },
+    ["value"],
+    clear,
+  ],
+  [
+    "date_range_picker",
+    DateRangePickerComponent,
+    { ...PICKER, startValue: "2026-01-05", endValue: "2026-01-09" },
+    ["startValue", "endValue"],
+    startTooLate,
+  ],
+  [
+    "date_time_range_picker",
+    DateTimeRangePickerComponent,
+    {
+      ...PICKER,
+      startValue: "2026-01-05T09:30:00",
+      endValue: "2026-01-09T10:00:00",
+    },
+    ["startValue", "endValue"],
+    startTooLate,
+  ],
+];
+
+describe("every component goes back to value= when that is set", () => {
+  for (const [name, Component, base, keys, edit] of COMPONENTS) {
+    test(name, () => {
+      const view = mount(base, {}, Component);
+      const shown = () =>
+        [...view.container.querySelectorAll("input")]
+          .map((input) => input.value)
+          .join("|");
+      const before = shown();
+      edit(view.container);
+      expect(shown()).not.toBe(before);
+      view.sent.length = 0;
+      const data = Object.fromEntries(keys.map((key) => [key, base[key]]));
+      const setValue = request(data, { state: 1 });
+      view.show({ setValue });
+      expect(shown()).toBe(before);
+      // Only the confirmation: taking the value over is not an edit.
+      expect(view.sent).toEqual(confirmation(setValue) as never);
+    });
+  }
 });

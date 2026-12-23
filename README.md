@@ -152,9 +152,6 @@ volume = slider("Volume", value=30, key="volume")
   the value.
 - Do not call it on every run with a value that is always new, such as the
   current time: each new value reruns the app.
-- Inside `st.form` the browser confirms the value when the form is submitted. If
-  the user submitted a value before, that one comes back in reruns until then,
-  and `on_change` can be called for it.
 - `data_grid` and `tree_view` raise an error.
 
 ## Behavior notes

@@ -107,16 +107,74 @@ def test_replaces_what_the_user_selected(
     }
 
 
-def test_each_call_is_a_new_request_and_a_rerun_is_not(state, load):
+def _browser(state, value, seen=None):
+    """What the browser sends with a rerun: its value, and the last set it showed."""
+    state["c"] = {"selected_value": value, **({"set_value_id": seen} if seen else {})}
+
+
+def test_holds_until_the_browser_shows_it_then_the_user_decides(state, load):
     render, calls = load("slider")
-    render(key="c", value=10)
-    ids = []
-    for _ in range(2):
+    kwargs = {"value": 10}
+    render(key="c", **kwargs)
+    set_value("c", 20)
+    for _ in range(3):
+        # Still the user's old value: a closed popover, or a click made too soon.
+        _browser(state, 11)
+        assert render(key="c", **kwargs) == 20
+        assert calls[-1]["data"]["setValue"]["confirmed"] is False
+    seen = calls[-1]["data"]["setValue"]["id"]
+    _browser(state, 20, seen)
+    assert render(key="c", **kwargs) == 20
+    assert calls[-1]["data"]["setValue"]["confirmed"] is True
+    _browser(state, 11, seen)
+    assert render(key="c", **kwargs) == 11
+
+
+def test_the_same_value_in_every_run_needs_one_confirmation(state, load):
+    render, calls = load("slider")
+    ids, shows = [], []
+    for run in range(5):
         set_value("c", 20)
-        for _ in range(2):
-            render(key="c", value=10)
-            ids.append(calls[-1]["data"]["setValue"]["id"])
-    assert ids[0] == ids[1] != ids[2] == ids[3]
+        assert render(key="c", **{"value": 10}) == 20
+        request = calls[-1]["data"]["setValue"]
+        ids.append(request["id"])
+        shows.append(request["show"])
+        if run == 3:
+            _browser(state, 11, request["id"])  # the user picks another one
+        else:
+            _browser(state, 20, request["id"])
+    assert len(set(ids[:4])) == 1
+    assert ids[4] != ids[3]
+    assert len(set(shows)) == 5
+
+
+def test_on_change_is_for_the_user_only(state, load):
+    render, calls = load("slider")
+    changes = []
+    kwargs = {**{"value": 10}, "key": "c", "on_change": lambda: changes.append(1)}
+    render(**kwargs)
+
+    def report():
+        next(
+            call
+            for name, call in calls[-1].items()
+            if name == "on_selected_value_change"
+        )()
+
+    report()
+    assert changes == [1]
+    set_value("c", 20)
+    render(**kwargs)
+    seen = calls[-1]["data"]["setValue"]["id"]
+    _browser(state, 11)
+    report()  # sent before the browser had the new value
+    _browser(state, 20, seen)
+    report()  # the confirmation
+    assert changes == [1]
+    render(**kwargs)
+    _browser(state, 11, seen)
+    report()
+    assert changes == [1, 1]
 
 
 def test_other_components_are_left_alone(state, load):
@@ -165,3 +223,11 @@ def test_components_without_a_value_say_so(state, load):
 def test_needs_a_key(state, key):
     with pytest.raises(TypeError, match="key"):
         set_value(key, 1)
+
+
+def test_a_value_the_component_no_longer_takes_gives_way(state, load):
+    render, calls = load("slider")
+    set_value("c", 80)
+    assert render(key="c", value=10) == 80
+    assert render(key="c", value=10, max_value=50) == 10
+    assert calls[-1]["data"]["setValue"]["data"] is None
