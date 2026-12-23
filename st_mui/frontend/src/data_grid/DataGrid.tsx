@@ -19,6 +19,7 @@ import {
   type GridSortModel,
   type GridValidRowModel,
 } from "@mui/x-data-grid";
+import { useLoopGuard } from "../shared/loopGuard";
 
 export type DataGridEvent = {
   type: "selection" | "sort" | "filter" | "pagination";
@@ -220,6 +221,14 @@ const DataGridComponent: FC<Props> = ({
   const typedFiltersRef = useRef<GridFilterModel[]>([]);
   const paginationRef = useRef<GridPaginationModel>({ page: 0, pageSize });
   const previousPageSizeRef = useRef(pageSize);
+  const sortGuard = useLoopGuard<GridSortModel>(
+    "data_grid sort_model",
+    sameGridModel,
+  );
+  const filterGuard = useLoopGuard<GridFilterModel>(
+    "data_grid filter_model",
+    sameGridModel,
+  );
 
   useEffect(() => {
     const source = reconcileGridModel(
@@ -244,15 +253,22 @@ const DataGridComponent: FC<Props> = ({
       sortModel,
       sameGridModel,
     );
-    const next = source
-      .filter((item) => columnFields.has(item.field))
-      .slice(0, 1);
+    const usable = (model: GridSortModel) =>
+      model.filter((item) => columnFields.has(item.field)).slice(0, 1);
+    let next = usable(source);
+    if (
+      source !== sortRef.current &&
+      !sameGridModel(sortRef.current, next) &&
+      !sortGuard.allow(sortRef.current, next)
+    ) {
+      next = usable(sortRef.current);
+    }
     const stateChanged = !sameGridModel(sortRef.current, next);
     sortRef.current = next;
     previousSortRef.current = sortModel;
     setSort(next);
     if (stateChanged) setStateValue("sort_model", next);
-  }, [sortModel, columnFields, setStateValue]);
+  }, [sortModel, columnFields, setStateValue, sortGuard]);
 
   useEffect(() => {
     const echo = typedFiltersRef.current.findIndex((typed) =>
@@ -269,12 +285,20 @@ const DataGridComponent: FC<Props> = ({
       filterModel,
       sameGridModel,
     );
-    const next = {
-      ...source,
-      items: source.items
+    const usable = (model: GridFilterModel) => ({
+      ...model,
+      items: model.items
         .filter((item) => columnFields.has(item.field))
         .slice(0, 1),
-    };
+    });
+    let next = usable(source);
+    if (
+      source !== filterRef.current &&
+      !sameGridModel(filterRef.current, next) &&
+      !filterGuard.allow(filterRef.current, next)
+    ) {
+      next = usable(filterRef.current);
+    }
     const stateChanged = !sameGridModel(filterRef.current, next);
     filterRef.current = next;
     previousFilterRef.current = filterModel;
@@ -282,7 +306,7 @@ const DataGridComponent: FC<Props> = ({
       setFilter(next);
       setStateValue("filter_model", next);
     }
-  }, [filterModel, columnFields, setStateValue]);
+  }, [filterModel, columnFields, setStateValue, filterGuard]);
 
   useEffect(() => {
     const source =
@@ -328,11 +352,12 @@ const DataGridComponent: FC<Props> = ({
       const next = model.slice(0, 1);
       setSort(next);
       if (sameGridModel(sortRef.current, next)) return;
+      sortGuard.picked(sortRef.current, next);
       sortRef.current = next;
       setStateValue("sort_model", next);
       emit({ type: "sort", value: next });
     },
-    [disabled, emit, setStateValue],
+    [disabled, emit, setStateValue, sortGuard],
   );
 
   const handleFilter = useCallback(
@@ -343,6 +368,7 @@ const DataGridComponent: FC<Props> = ({
       setFilter(shown);
       const next = filterModelForPython(shown);
       if (sameGridModel(filterRef.current, next)) return;
+      filterGuard.picked(filterRef.current, next);
       filterRef.current = next;
       if (next.items.some((item) => item.id != null)) {
         typedFiltersRef.current.push(next);
@@ -350,7 +376,7 @@ const DataGridComponent: FC<Props> = ({
       setStateValue("filter_model", next);
       emit({ type: "filter", value: next });
     },
-    [disabled, emit, setStateValue],
+    [disabled, emit, setStateValue, filterGuard],
   );
 
   const handlePagination = useCallback(

@@ -13,6 +13,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker as MuiDatePicker } from "@mui/x-date-pickers/DatePicker";
 import { usePickerId } from "../shared/id";
+import { useLoopGuard } from "../shared/loopGuard";
 import type {
   DateValidationError,
   DateView,
@@ -125,15 +126,21 @@ const DatePickerComponent: FC<Props> = ({ data, setStateValue }) => {
   );
   const previousExternalValueRef = useRef(value);
   const inputId = usePickerId("date-picker");
+  const guard = useLoopGuard<string | null>("date_picker value", Object.is);
 
   useEffect(() => {
-    if (previousExternalValueRef.current !== value) {
+    const next = serializeDatePickerValue(parseDatePickerValue(value));
+    if (
+      previousExternalValueRef.current !== value &&
+      (next === selectedValueRef.current ||
+        guard.allow(selectedValueRef.current, next))
+    ) {
       const synced = syncExternalDatePickerValue(value, setStateValue);
       selectedValueRef.current = serializeDatePickerValue(synced);
       setSelected(synced);
     }
     previousExternalValueRef.current = value;
-  }, [value, setStateValue]);
+  }, [value, setStateValue, guard]);
 
   const handleChange = useCallback(
     (
@@ -152,10 +159,11 @@ const DatePickerComponent: FC<Props> = ({ data, setStateValue }) => {
       if (disabled || readOnly || (newValue === null && !clearable)) return;
       setSelected(newValue);
       if (nextValue === undefined) return;
+      guard.picked(selectedValueRef.current, nextValue);
       selectedValueRef.current = nextValue;
       setStateValue("selected_date", nextValue);
     },
-    [clearable, disabled, readOnly, setStateValue],
+    [clearable, disabled, readOnly, setStateValue, guard],
   );
 
   const minDateDayjs = useMemo(
