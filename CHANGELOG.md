@@ -1,6 +1,20 @@
 # CHANGELOG
 
 
+## v0.7.1 (2026-12-23)
+
+### Bug Fixes
+
+- A refused set_value no longer comes back from the browser
+  ([#45](https://github.com/lperezmo/st-mui/pull/45),
+  [`469f9a2`](https://github.com/lperezmo/st-mui/commit/469f9a284241933b5063bb9bb2aba78a43eb2325))
+
+### Chores
+
+- Bump demo app requirement to v0.7.0
+  ([`a172de0`](https://github.com/lperezmo/st-mui/commit/a172de06bceba84b72af8594ca6f63e46b65ea13))
+
+
 ## v0.7.0 (2026-12-23)
 
 ### Chores
