@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 import streamlit as st
 
-from st_mui import _compat
+from st_mui import _compat, _set_value
 from st_mui._set_value import set_value, with_set_value
 
 
@@ -34,7 +34,7 @@ def load(monkeypatch, state):
                 key = kwargs.get("key")
                 if key is None:
                     return kwargs["default"]
-                return state.setdefault(key, dict(kwargs["default"]))
+                return state.setdefault(str(key), dict(kwargs["default"]))
 
             return with_set_value(render)
 
@@ -231,3 +231,37 @@ def test_a_value_the_component_no_longer_takes_gives_way(state, load):
     assert render(key="c", value=10) == 80
     assert render(key="c", value=10, max_value=50) == 10
     assert calls[-1]["data"]["setValue"]["data"] is None
+
+
+def test_a_change_back_to_the_set_value_is_still_the_user(state, load):
+    render, calls = load("slider")
+    changes = []
+    set_value("c", 20)
+    render(key="c", on_change=lambda: changes.append(1), **{"value": 10})
+    seen = calls[-1]["data"]["setValue"]["id"]
+    for value in (20, 11, 20):
+        _browser(state, value, seen)
+        calls[-1]["on_selected_value_change"]()
+    assert changes == [1, 1]
+
+
+def test_a_rerun_during_the_check_does_not_lose_the_value(state, load, monkeypatch):
+    class Rerun(BaseException):
+        pass
+
+    def stop(*_args):
+        raise Rerun
+
+    render, _ = load("slider")
+    set_value("c", 20)
+    with monkeypatch.context() as patch:
+        patch.setattr(_set_value, "_check", stop)
+        with pytest.raises(Rerun):
+            render(key="c", **{"value": 10})
+    assert render(key="c", **{"value": 10}) == 20
+
+
+def test_a_number_as_key(state, load):
+    render, _ = load("slider")
+    set_value(7, 20)
+    assert render(key=7, **{"value": 10}) == 20

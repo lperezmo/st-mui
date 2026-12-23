@@ -88,14 +88,24 @@ test("a value the app set replaces the user's, also when value= is the same", ()
   ] as never);
 });
 
-test("the same value again is shown, but not confirmed again", () => {
+test("the same value in every run is confirmed until Python has it", () => {
   const view = mount(RATING);
   const first = rate(3);
   view.show({ setValue: first });
-  for (let run = 0; run < 3; run++) {
-    view.show({ setValue: { ...rate(3, first.id), confirmed: run > 0 } });
-  }
-  expect(view.sent).toEqual(confirmation(first) as never);
+  // An unsent form: the user goes on, and the app sets the same value again.
+  view.pick(4);
+  const again = rate(3, first.id);
+  view.show({ setValue: again });
+  view.show({ setValue: again });
+  expect(view.shown()).toBe("3");
+  const sent = [
+    ...confirmation(first),
+    ["selected_value", 4],
+    ...confirmation(first),
+  ];
+  expect(view.sent).toEqual(sent as never);
+  view.show({ setValue: { ...rate(3, first.id), confirmed: true } });
+  expect(view.sent).toEqual(sent as never);
 });
 
 test("a changed value= counts again", () => {
@@ -119,12 +129,14 @@ test("the value stays when Python forgets that it was set", () => {
   expect(view.shown()).toBe("3");
 });
 
-test("a value is confirmed once, also after a remount", () => {
+test("a remount confirms only what Python does not have", () => {
   const setValue = rate(3);
-  const first = mount(RATING, { setValue });
-  expect(first.sent).toEqual(confirmation(setValue) as never);
-  first.unmount();
-  expect(mount(RATING, { setValue }).sent).toEqual([]);
+  mount(RATING, { setValue }).unmount();
+  const second = mount(RATING, { setValue });
+  expect(second.sent).toEqual(confirmation(setValue) as never);
+  second.unmount();
+  const third = mount(RATING, { setValue: { ...setValue, confirmed: true } });
+  expect(third.sent).toEqual([]);
 });
 
 const PICKER: Data = {
